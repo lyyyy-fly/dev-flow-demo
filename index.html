@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开发流程 · 交互演示</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1c1e26; --muted:#8a8f9c;
+    --line:#e5e7ee; --accent:#4f6ef7; --accent2:#12b886;
+    --warn:#f5a623; --danger:#f4574e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:24px;line-height:1.6}
+  h1{font-size:22px;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+  .tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+  .tab{padding:9px 18px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;transition:.2s}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .panel{display:none;background:var(--card);border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+  .panel.active{display:block}
+  .panel h2{font-size:18px;margin-bottom:6px}
+  .panel .desc{color:var(--muted);font-size:14px;margin-bottom:18px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  button{background:var(--accent);color:#fff;border:none;padding:9px 16px;border-radius:10px;cursor:pointer;font-size:14px;transition:.15s}
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.success{background:var(--accent2)}
+  button.danger{background:var(--danger)}
+  .slider-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  input[type=range]{width:140px}
+  .val{font-weight:700;color:var(--ink);min-width:36px;text-align:center}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer}
+  .switch input{width:16px;height:16px;cursor:pointer}
+  svg{width:100%;height:auto;display:block;margin-top:6px}
+  .log{margin-top:16px;background:#0f1117;color:#9fd1a0;border-radius:10px;padding:12px 16px;font-family:ui-monospace,Consolas,monospace;font-size:13px;min-height:52px;white-space:pre-wrap}
+  .stepbadge{font-size:12px;color:var(--accent)}
+</style>
+</head>
+<body>
+  <h1>开发流程 · 交互演示</h1>
+  <div class="sub">点按钮、拖滑块，自己动手把「开发到底在干嘛」跑一遍。</div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(0,this)">① 敏捷开发</div>
+    <div class="tab" onclick="switchTab(1,this)">② GitFlow 分支</div>
+    <div class="tab" onclick="switchTab(2,this)">③ CI/CD 流水线</div>
+  </div>
+
+  <!-- ============ 面板1：敏捷开发 ============ -->
+  <div class="panel active" id="p0">
+    <h2>敏捷开发：一轮一轮滚</h2>
+    <div class="desc">先做个能跑的雏形，边用边改。拖动「需求变化」看看计划会不会被打乱。</div>
+    <div class="controls">
+      <button onclick="agileNext()">▶ 走完这一轮</button>
+      <button class="ghost" onclick="agileReset()">↺ 重置</button>
+      <div class="slider-row">需求变化
+        <input type="range" id="churn" min="0" max="100" value="30" oninput="document.getElementById('churnV').textContent=this.value+'%'">
+        <span class="val" id="churnV">30%</span>
+      </div>
+      <span class="stepbadge" id="roundLabel">第 0 轮</span>
+    </div>
+    <svg id="agileSvg" viewBox="0 0 800 360"></svg>
+    <div class="log" id="agileLog">点「走完这一轮」开始。</div>
+  </div>
+
+  <!-- ============ 面板2：GitFlow ============ -->
+  <div class="panel" id="p1">
+    <h2>GitFlow：多人开发怎么不打架</h2>
+    <div class="desc">一个功能从「分叉」到「上线」的全过程。按顺序点按钮。</div>
+    <div class="controls">
+      <button onclick="gitFeature()">1. 开 feature 分支</button>
+      <button class="ghost" onclick="gitCommit()">2. 提交代码</button>
+      <button class="ghost" onclick="gitMergeDev()">3. 合回 dev</button>
+      <button class="success" onclick="gitRelease()">4. 发布到 main</button>
+      <button class="danger" onclick="gitReset()">↺ 重置</button>
+    </div>
+    <svg id="gitSvg" viewBox="0 0 800 300"></svg>
+    <div class="log" id="gitLog">点「开 feature 分支」开始。</div>
+  </div>
+
+  <!-- ============ 面板3：CI/CD ============ -->
+  <div class="panel" id="p2">
+    <h2>CI/CD：让机器替你盯着</h2>
+    <div class="desc">提交代码后，机器自动跑测试。打开「代码里有 bug」看看会发生什么。</div>
+    <div class="controls">
+      <button onclick="ciRun()">▶ 提交代码并跑 CI</button>
+      <button class="ghost" onclick="ciReset()">↺ 重置</button>
+      <label class="switch"><input type="checkbox" id="hasBug" onchange="ciReset()">代码里有 bug</label>
+    </div>
+    <svg id="ciSvg" viewBox="0 0 800 200"></svg>
+    <div class="log" id="ciLog">点「提交代码并跑 CI」开始。</div>
+  </div>
+
+<script>
+/* ================= 通用 ================= */
+function switchTab(i, el){
+  document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+  document.querySelectorAll('.panel').forEach((p,j)=>p.classList.toggle('active',j===i));
+}
+
+/* ================= 面板1：敏捷 ================= */
+const agileStages = ["需求","开发","测试","部署","验收"];
+const agileColors = ["#f4574e","#4f6ef7","#12b886","#f5a623","#9b5de5"];
+let agileRound = 0, agileStep = -1, agileTimer = null;
+const A = {cx:400, cy:180, R:120};
+
+function agileNext(){
+  if(agileTimer) return;
+  agileRound++;
+  document.getElementById('roundLabel').textContent = '第 '+agileRound+' 轮';
+  agileStep = -1;
+  document.getElementById('agileLog').textContent = '第 '+agileRound+' 轮开始……';
+  agileTimer = setInterval(()=>{
+    agileStep++;
+    drawAgile();
+    if(agileStep > 4){
+      clearInterval(agileTimer); agileTimer = null;
+      const churn = +document.getElementById('churn').value;
+      const log = document.getElementById('agileLog');
+      if(churn > 60){
+        log.textContent = '⚠️ 需求变化 '+churn+'% 太大！甲方又改主意了，回炉重做 → 再来一轮。';
+      } else {
+        log.textContent = '✅ 第 '+agileRound+' 轮完成。需求变化 '+churn+'%，在可控范围内，可进入下一轮或发布。';
+      }
+    }
+  }, 550);
+}
+function agileReset(){
+  if(agileTimer){clearInterval(agileTimer);agileTimer=null;}
+  agileRound=0; agileStep=-1;
+  document.getElementById('roundLabel').textContent='第 0 轮';
+  document.getElementById('agileLog').textContent='点「走完这一轮」开始。';
+  drawAgile();
+}
+function drawAgile(){
+  const svg = document.getElementById('agileSvg');
+  let s = '';
+  // 外圈箭头
+  s += `<circle cx="${A.cx}" cy="${A.cy}" r="${A.R+30}" fill="none" stroke="#e5e7ee" stroke-width="2"/>`;
+  // 连线
+  for(let i=0;i<5;i++){
+    const a0=-Math.PI/2+i*2*Math.PI/5, a1=-Math.PI/2+(i+1)*2*Math.PI/5;
+    const x0=A.cx+A.R*Math.cos(a0), y0=A.cy+A.R*Math.sin(a0);
+    const x1=A.cx+A.R*Math.cos(a1), y1=A.cy+A.R*Math.sin(a1);
+    s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#d0d3dc" stroke-width="2"/>`;
+  }
+  // 节点
+  for(let i=0;i<5;i++){
+    const a=-Math.PI/2+i*2*Math.PI/5;
+    const x=A.cx+A.R*Math.cos(a), y=A.cy+A.R*Math.sin(a);
+    const on = i===agileStep;
+    const r = on?40:32;
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${agileColors[i]}" ${on?`stroke="#fff" stroke-width="4"`:''}/>`;
+    s += `<text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">${agileStages[i]}</text>`;
+  }
+  // 中心
+  s += `<text x="${A.cx}" y="${A.cy}" text-anchor="middle" fill="#8a8f9c" font-size="15">迭代</text>`;
+  svg.innerHTML = s;
+}
+
+/* ================= 面板2：GitFlow ================= */
+const G = {mainY:60, devY:150, featY:240, x0:70, x1:730};
+let gitState = 0; // 0初始 1开了feature 2提交了 3合并dev 4发布main
+function gitFeature(){ if(gitState===0){gitState=1;gitLog('在 dev 上开出 feat/123 分支，开始独立开发。');gitDraw();} else gitLog('顺序不对：先重置，或已进行到下一步。'); }
+function gitCommit(){ if(gitState===1){gitState=2;gitLog('在 feat/123 上提交了几次代码，不影响 main 和 dev。');gitDraw();} else gitLog('先「开 feature 分支」。'); }
+function gitMergeDev(){ if(gitState===2){gitState=3;gitLog('测好了，feat/123 合回 dev，dev 上多了新功能。');gitDraw();} else gitLog('先「提交代码」。'); }
+function gitRelease(){ if(gitState===3){gitState=4;gitLog('dev 发布：合入 main，打版本号 v1.0，正式上线 ✅');gitDraw();} else gitLog('先「合回 dev」。'); }
+function gitReset(){ gitState=0; gitLog('已重置，回到干净状态。'); gitDraw(); }
+function gitLog(m){ document.getElementById('gitLog').textContent = m; }
+function gitDraw(){
+  const svg=document.getElementById('gitSvg');
+  const c={main:'#9aa3b8', dev:'#12b886', feat:'#9b5de5', node:'#fff'};
+  let s='';
+  // main 线
+  s += `<line x1="${G.x0}" y1="${G.mainY}" x2="${G.x1}" y2="${G.mainY}" stroke="${c.main}" stroke-width="5"/>`;
+  s += `<text x="8" y="${G.mainY+5}" fill="#8a8f9c" font-size="14">main</text>`;
+  // dev 线
+  s += `<line x1="${G.x0}" y1="${G.devY}" x2="${G.x1}" y2="${G.devY}" stroke="${c.dev}" stroke-width="5"/>`;
+  s += `<text x="8" y="${G.devY+5}" fill="#8a8f9c" font-size="14">dev</text>`;
+  // 初始提交点
+  s += `<circle cx="120" cy="${G.mainY}" r="5" fill="${c.main}"/>`;
+  s += `<circle cx="120" cy="${G.devY}" r="5" fill="${c.dev}"/>`;
+
+  if(gitState>=1){
+    // feature 分叉
+    s += `<line x1="170" y1="${G.devY}" x2="280" y2="${G.featY}" stroke="${c.feat}" stroke-width="4"/>`;
+    s += `<circle cx="170" cy="${G.devY}" r="6" fill="${c.dev}" stroke="#fff" stroke-width="2"/>`;
+    // feat 线（提交次数随 state）
+    const len = gitState>=2 ? 430 : 280;
+    s += `<line x1="280" y1="${G.featY}" x2="${len}" y2="${G.featY}" stroke="${c.feat}" stroke-width="4"/>`;
+    s += `<text x="8" y="${G.featY+5}" fill="#8a8f9c" font-size="14">feat/123</text>`;
+    // 提交点
+    if(gitState>=2){
+      for(let k=1;k<=3;k++){
+        s += `<circle cx="${280+k*40}" cy="${G.featY}" r="5" fill="${c.feat}"/>`;
+      }
+      s += `<text x="405" y="${G.featY+4}" fill="#8a8f9c" font-size="12">×3 commits</text>`;
+    }
+  }
+  if(gitState>=3){
+    // feat 合回 dev
+    s += `<line x1="430" y1="${G.featY}" x2="470" y2="${G.devY}" stroke="${c.feat}" stroke-width="4"/>`;
+    s += `<circle cx="470" cy="${G.devY}" r="6" fill="${c.dev}" stroke="#fff" stroke-width="2"/>`;
+  }
+  if(gitState>=4){
+    // dev 合入 main
+    s += `<line x1="600" y1="${G.devY}" x2="600" y2="${G.mainY}" stroke="${c.dev}" stroke-width="5"/>`;
+    s += `<circle cx="600" cy="${G.mainY}" r="6" fill="${c.main}" stroke="#fff" stroke-width="2"/>`;
+    // tag
+    s += `<polygon points="612,${G.mainY-16} 668,${G.mainY-16} 676,${G.mainY} 668,${G.mainY+16} 612,${G.mainY+16}" fill="#f5a623"/>`;
+    s += `<text x="618" y="${G.mainY+4}" fill="#fff" font-size="13" font-weight="700">v1.0</text>`;
+  }
+  svg.innerHTML = s;
+}
+
+/* ================= 面板3：CI/CD ================= */
+const ciSteps = ["检出代码","装依赖","跑测试","部署上线"];
+const ciColors = ["#4f6ef7","#f5a623","#12b886","#9b5de5"];
+let ciRunning=false;
+function ciRun(){
+  if(ciRunning) return;
+  ciRunning=true;
+  const bug = document.getElementById('hasBug').checked;
+  const log = document.getElementById('ciLog');
+  let step = -1;
+  log.textContent = '提交代码 → 触发 CI 流水线……';
+  const timer = setInterval(()=>{
+    step++;
+    ciDraw(step);
+    if(step===0) log.textContent = '① 检出代码：把仓库拉下来';
+    else if(step===1) log.textContent = '② 装依赖：pip install -r requirements.txt';
+    else if(step===2){
+      if(bug){
+        log.textContent = '③ 跑测试：❌ 失败！测试没通过，禁止合并，回去改吧。';
+        ciDraw(-1); // 红色失败态
+        clearInterval(timer); ciRunning=false;
+        return;
+      } else {
+        log.textContent = '③ 跑测试：✅ 全部通过';
+      }
+    }
+    else if(step===3){
+      log.textContent = '④ 部署上线：测试过了，自动上线 ✅';
+      clearInterval(timer); ciRunning=false;
+    }
+  }, 650);
+}
+function ciReset(){
+  if(ciRunning) return;
+  ciDraw(-1);
+  document.getElementById('ciLog').textContent = '点「提交代码并跑 CI」开始。';
+}
+function ciDraw(step){
+  const svg=document.getElementById('ciSvg');
+  const x0=50, stepW=175, y=90;
+  let s='';
+  for(let i=0;i<4;i++){
+    const x=x0+i*stepW;
+    const active = i<=step && step>=0;
+    const fail = step===-1 && false;
+    const col = active?ciColors[i]:'#e5e7ee';
+    // 连接线
+    if(i<3){
+      const nl = (i<step && step>=0) ? ciColors[i] : '#e5e7ee';
+      s += `<line x1="${x+95}" y1="${y}" x2="${x+stepW+5}" y2="${y}" stroke="${nl}" stroke-width="3"/>`;
+    }
+    s += `<circle cx="${x+50}" cy="${y}" r="26" fill="${col}"/>`;
+    s += `<text x="${x+50}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${i+1}</text>`;
+    s += `<text x="${x+50}" y="${y+50}" text-anchor="middle" fill="#1c1e26" font-size="14">${ciSteps[i]}</text>`;
+  }
+  // 失败态
+  if(step===-2){
+    s += `<text x="400" y="${y}" text-anchor="middle" fill="#f4574e" font-size="18" font-weight="700">❌ 测试失败，流水线停止</text>`;
+  }
+  svg.innerHTML=s;
+}
+
+/* 初始化绘制 */
+drawAgile(); gitDraw(); ciDraw(-1);
+</script>
+</body>
+</html>
